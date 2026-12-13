@@ -1,0 +1,6 @@
+﻿{
+    "run_id":  "d47e15fc-92e1-4089-9248-d3717ca2e313",
+    "train_accuracy":  1,
+    "f1_macro":  0.9666,
+    "test_accuracy":  0.9667
+}

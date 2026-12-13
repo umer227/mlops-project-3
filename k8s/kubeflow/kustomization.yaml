@@ -1,0 +1,39 @@
+# Step 3.2 (part 2) - Kubeflow Pipelines standalone (platform-agnostic)
+# API server, UI, metadata, cache, Argo workflow controller, MySQL, SeaweedFS (S3 artifact store)
+#
+#   kubectl apply -k k8s/kubeflow
+#
+# Full Kubeflow needs ~16 GB RAM; standalone Kubeflow Pipelines fits this 8 GB laptop.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - https://github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=2.18.3
+
+# 8 GB laptop: switch off optional components this project does not use
+# (TensorBoard viewer, visualisations, recurring-run controller, v1 metadata writer).
+patches:
+  - target:
+      kind: Deployment
+      name: ml-pipeline-visualizationserver|ml-pipeline-viewer-crd|ml-pipeline-scheduledworkflow|metadata-writer
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+  # The UI's default probes (3s delay, 2s timeout) kill it on a slow, memory-starved node.
+  - target:
+      kind: Deployment
+      name: ml-pipeline-ui
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/livenessProbe/initialDelaySeconds
+        value: 30
+      - op: replace
+        path: /spec/template/spec/containers/0/livenessProbe/timeoutSeconds
+        value: 10
+      - op: replace
+        path: /spec/template/spec/containers/0/livenessProbe/failureThreshold
+        value: 6
+      - op: replace
+        path: /spec/template/spec/containers/0/readinessProbe/timeoutSeconds
+        value: 10

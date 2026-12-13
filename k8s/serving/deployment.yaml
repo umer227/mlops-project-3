@@ -1,0 +1,78 @@
+# Steps 6.1 / 7.1 - MLflow model serving as a Kubernetes Deployment (ReplicaSet of 3)
+# Every replica runs `mlflow models serve` and loads the model that is currently in the
+# "Production" stage of the MLflow Model Registry.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iris-model
+  namespace: model-serving
+  labels:
+    app: iris-model
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: iris-model
+  template:
+    metadata:
+      labels:
+        app: iris-model
+    spec:
+      # 7.8 - spread replicas evenly over the available nodes
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: iris-model
+      containers:
+        - name: model-server
+          image: ghcr.io/mlflow/mlflow:v2.22.2
+          command: ["mlflow", "models", "serve"]
+          args:
+            - --model-uri=models:/iris-classifier/Production
+            - --env-manager=local
+            - --host=0.0.0.0
+            - --port=8080
+            - --workers=1
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: http://mlflow.mlflow.svc.cluster.local:5000
+          ports:
+            - containerPort: 8080
+              name: http
+          # loading the model from the registry can take minutes on a busy laptop:
+          # liveness/readiness only start after the startup probe has succeeded
+          startupProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi

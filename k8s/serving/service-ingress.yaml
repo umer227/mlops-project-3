@@ -1,0 +1,38 @@
+# Step 7.9 - Service (stable endpoint for all replicas) + NGINX Ingress (load balancer)
+apiVersion: v1
+kind: Service
+metadata:
+  name: iris-model
+  namespace: model-serving
+  labels:
+    app: iris-model
+spec:
+  type: ClusterIP
+  selector:
+    app: iris-model
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: iris-model
+  namespace: model-serving
+  annotations:
+    # NGINX balances requests across all ready pod endpoints (round robin)
+    nginx.ingress.kubernetes.io/load-balance: round_robin
+    nginx.ingress.kubernetes.io/service-upstream: "false"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: iris-model
+                port:
+                  name: http

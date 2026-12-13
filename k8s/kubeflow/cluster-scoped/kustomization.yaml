@@ -1,0 +1,9 @@
+# Step 3.2 (part 1) - Kubeflow Pipelines cluster-scoped resources
+# (kubeflow namespace, CRDs for Argo Workflows / Applications, cluster roles)
+#
+#   kubectl apply -k k8s/kubeflow/cluster-scoped
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - https://github.com/kubeflow/pipelines/manifests/kustomize/cluster-scoped-resources?ref=2.18.3
