@@ -11,7 +11,7 @@ COVER = {
         ("Subject", "MLOps (CS02125)"),
         ("Instructor", "M. Sikandar Hayat"),
         ("Student Name / Roll No.", "[Your name and roll number]"),
-        ("GitHub Repository", "[GitHub repo link]"),
+        ("GitHub Repository", "https://github.com/umer227/mlops-project-3"),
         ("Submission Date", "13-12-2026"),
     ],
 }
