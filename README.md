@@ -86,6 +86,9 @@ kubectl get deployment,replicaset,pods -n model-serving -o wide
 powershell -ExecutionPolicy Bypass -File scripts\test_load_balancing.ps1 -Requests 30
 ```
 
+Test the API with Postman: import `docs/iris-model.postman_collection.json`
+(`POST http://localhost:8081/invocations` → `{"predictions": [0, 1, 2]}`).
+
 Each pod runs `mlflow models serve -m models:/iris-classifier/Production`. The Ingress (class `nginx`)
 balances requests round robin over the 3 pods; the test script counts requests per pod from the
 NGINX access log.

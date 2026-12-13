@@ -1,0 +1,56 @@
+{
+  "info": {
+    "name": "Iris model (MLflow serving behind NGINX)",
+    "description": "Needs the port-forwards: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\port-forwards.ps1  (NGINX on 8081, MLflow on 5000)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "model_url", "value": "http://localhost:8081" },
+    { "key": "mlflow_url", "value": "http://localhost:5000" }
+  ],
+  "item": [
+    {
+      "name": "1. Health check (GET /ping)",
+      "request": { "method": "GET", "url": "{{model_url}}/ping" },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "2. MLflow version of the model server (GET /version)",
+      "request": { "method": "GET", "url": "{{model_url}}/version" }
+    },
+    {
+      "name": "3. Predict 3 flowers (POST /invocations)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{model_url}}/invocations",
+        "body": { "mode": "raw", "raw": "{\n  \"dataframe_split\": {\n    \"columns\": [\"sepal_length\", \"sepal_width\", \"petal_length\", \"petal_width\"],\n    \"data\": [\n      [5.1, 3.5, 1.4, 0.2],\n      [6.0, 2.7, 5.1, 1.6],\n      [6.9, 3.1, 5.4, 2.1]\n    ]\n  }\n}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('setosa, versicolor, virginica = [0, 1, 2]', () => pm.expect(pm.response.json().predictions).to.eql([0, 1, 2]));"
+      ] } }]
+    },
+    {
+      "name": "4. Predict 1 flower (POST /invocations, inputs format)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{model_url}}/invocations",
+        "body": { "mode": "raw", "raw": "{\n  \"inputs\": [\n    {\"sepal_length\": 5.9, \"sepal_width\": 3.0, \"petal_length\": 5.1, \"petal_width\": 1.8}\n  ]\n}" }
+      }
+    },
+    {
+      "name": "5. MLflow: model version in Production",
+      "request": {
+        "method": "GET",
+        "url": "{{mlflow_url}}/api/2.0/mlflow/registered-models/get-latest-versions?name=iris-classifier&stages=Production"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('A version is in Production', () => pm.expect(pm.response.json().model_versions[0].current_stage).to.eql('Production'));"
+      ] } }]
+    }
+  ]
+}
